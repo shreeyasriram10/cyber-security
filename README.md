@@ -1,60 +1,20 @@
-# cyber-security
-import socket
-import struct
-import datetime
-from collections import defaultdict
+# Network Packet Sniffer & Phishing Awareness Deck
 
-# Dictionary to track packet statistics
-packet_stats = defaultdict(int)
+Two small cybersecurity learning pieces: a raw-socket packet sniffer in Python with a basic traffic-burst alert, and a six-slide phishing awareness presentation.
 
-# Unpack Ethernet Frame
-def ethernet_frame(data):
-    dest_mac, src_mac, proto = struct.unpack('! 6s 6s H', data[:14])
-    return get_mac_addr(dest_mac), get_mac_addr(src_mac), socket.htons(proto), data[14:]
+![Python](https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white) ![Linux](https://img.shields.io/badge/Linux-only-FCC624?style=flat-square&logo=linux&logoColor=black)
 
-# Format MAC Address
-def get_mac_addr(bytes_addr):
-    return ':'.join(map('{:02x}'.format, bytes_addr)).upper()
+## packet_sniffer.py
+- Opens an `AF_PACKET` raw socket and decodes Ethernet frames and IPv4 headers (source/destination IP, TTL, protocol)
+- Counts packets per source IP and flags any source that has sent more than 100 packets as a "potential anomaly", writing it to `anomalies.log`
+- Uses the standard library only
 
-# Unpack IPv4 Packet
-def ipv4_packet(data):
-    version_header_length = data[0]
-    header_length = (version_header_length & 15) * 4
-    ttl, proto, src, target = struct.unpack('! 8x B B 2x 4s 4s', data[:20])
-    return ttl, proto, ipv4(src), ipv4(target), data[header_length:]
+```bash
+sudo python3 packet_sniffer.py    # Linux only, needs root. Ctrl+C to stop
+```
+Limitations: the counter never resets, so a busy host is flagged on every packet after the 100th. It is a simple threshold, not real anomaly detection. Only capture traffic on networks you own or are allowed to monitor.
 
-# Format IP Address
-def ipv4(addr):
-    return '.'.join(map(str, addr))
+## Phishing_Awareness_Training.pptx
+A six-slide deck: what phishing is, attack types (email, spear, vishing and others), warning signs, how to protect yourself, and real-world cases.
 
-# Log anomalies to a file
-def log_anomaly(ip, count):
-    with open("anomalies.log", "a") as log_file:
-        log_file.write(f"{datetime.datetime.now()} - Anomaly detected: {ip} sent {count} packets\n")
-
-# Packet Sniffer Function
-def sniff():
-    conn = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.ntohs(3))
-    print("[+] Network Sniffer Initialized...")
-    
-    try:
-        while True:
-            raw_data, _ = conn.recvfrom(65536)
-            dest_mac, src_mac, eth_proto, data = ethernet_frame(raw_data)
-            
-            if eth_proto == 8:
-                ttl, proto, src_ip, target_ip, data = ipv4_packet(data)
-                packet_stats[src_ip] += 1  # Track packets per source IP
-                
-                print(f"[+] {datetime.datetime.now()} - {src_ip} -> {target_ip} [TTL: {ttl}, Protocol: {proto}]")
-                
-                # Detect unusual packet bursts
-                if packet_stats[src_ip] > 100:
-                    print(f"[!!] Potential Anomaly Detected from {src_ip} - {packet_stats[src_ip]} packets")
-                    log_anomaly(src_ip, packet_stats[src_ip])
-    except KeyboardInterrupt:
-        print("\n[!] Stopping Sniffer...")
-        conn.close()
-
-if __name__ == "__main__":
-    sniff()
+Built by [Shreeya S](https://github.com/shreeyasriram10). License: not yet specified.
