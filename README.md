@@ -17,4 +17,4 @@ Limitations: the counter never resets, so a busy host is flagged on every packet
 ## Phishing_Awareness_Training.pptx
 A six-slide deck: what phishing is, attack types (email, spear, vishing and others), warning signs, how to protect yourself, and real-world cases.
 
-Built by [Shreeya S](https://github.com/shreeyasriram10). License: not yet specified.
+Built by [Shreeya S](https://github.com/shreeyasriram10). License: [MIT](LICENSE).
